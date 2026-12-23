@@ -5,6 +5,7 @@ on:
     - cron: "7 * * * *"      # the next run waits in the queue, then takes over
 permissions:
   contents: write
+  actions: write           # lets a run start the next one
 concurrency:
   group: collect
   cancel-in-progress: false
@@ -27,3 +28,9 @@ jobs:
           git config user.name "myradl-collector"
           git config user.email "actions@users.noreply.github.com"
           bash loop.sh
+      # Only after a successful run; the schedule above is the fallback.
+      # Fails harmlessly if the workflow was disabled to stop the collection.
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run collect.yml --ref main -R "$GITHUB_REPOSITORY" || echo "next run not started"
